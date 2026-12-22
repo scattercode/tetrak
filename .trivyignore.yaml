@@ -14,3 +14,15 @@ vulnerabilities:
     purls:
       - "pkg:pypi/soupsieve@2.10"
     statement: No fixed release for Python below 3.11.5; later Pythons lock 4.1
+  # docutils 0.22.4 is the newest release that Sphinx 9.0.4 and 9.1.1 accept
+  # (both cap docutils below 0.23), and those are the last Sphinx releases for
+  # Python 3.11 and 3.12. The fix is in 0.23.1, which the lock file takes for
+  # Python 3.13 and later. The flaw is TeX injection in the LaTeX writer through
+  # image URIs; sphinx-docs.yml builds HTML only, from this repository's own
+  # docs. Remove this entry when a Sphinx release for Python 3.11 and 3.12
+  # allows docutils 0.23, or when the minimum Python version reaches 3.13.
+  # Reviewed 2026-12-22.
+  - id: CVE-2026-144963
+    purls:
+      - "pkg:pypi/docutils@0.22.4"
+    statement: Sphinx for Python below 3.13 caps docutils below 0.23; later Pythons lock 0.23.2. LaTeX writer only, and the docs build HTML
