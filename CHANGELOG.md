@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.30.1] - 2026-12-22
+
+### Added
+
+- Add share cards, structured data and a sitemap line in robots.txt (#118)
+
+### Changed
+
+- Bump the python group with 4 updates (#116)
+- An article on v7 and v8 of the Armenian recogniser (#117)
+- Bump the python group with 4 updates (#119)
+
+### Fixed
+
+- Update site npm lockfile and pin tar to 8.x for security advisories (#126)
+
 ## [5.30.0] - 2026-11-18
 
 ### Changed
