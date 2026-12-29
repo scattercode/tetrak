@@ -45,6 +45,14 @@ updates:
       python:
         patterns:
           - "*"
+    # PaddleX caps numpy below 2.4 (still true of 3.8.0, the latest on 29
+    # December 2026), and the `paddle` extras need PaddleX 3.7 or later (see
+    # pyproject.toml). Dependabot tries numpy 2.4 every week anyway, finds no
+    # resolution and marks the whole run as failed, even when the rest of the
+    # group goes through. Remove this once a PaddleX release accepts numpy 2.4.
+    ignore:
+      - dependency-name: "numpy"
+        versions: [">=2.4"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
