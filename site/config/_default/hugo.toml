@@ -123,6 +123,9 @@ capitalizeListTitles = false
   # lives in the Pages Function, not here.
   #
   # Emitted only when hugo.IsProduction, so hugo server never tracks.
+  #
+  # content/privacy.md tells readers what this collects and how it reaches
+  # Plausible. Change the two together.
   [params.analytics]
     plausible_src = "/js/script.js"
 
