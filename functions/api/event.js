@@ -11,6 +11,10 @@
 // User-Agent preserved. Without this, all visitors collapse to one location and
 // unique counts are wrong.
 //
+// The privacy notice (site/content/privacy.md) tells readers that their IP
+// address is passed on here and that no copy is kept. Keep that true: do not
+// log the request, and change the notice if what is forwarded changes.
+//
 // Companion function: functions/js/script.js.js proxies the tracking script,
 // and carries the note on why this directory sits at the repository root.
 

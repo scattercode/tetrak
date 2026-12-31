@@ -304,6 +304,55 @@ test("the theme toggle flips and persists", async ({ page }) => {
   await expect(html).toHaveAttribute("data-theme", chosen!);
 });
 
+test("the site keeps nothing in the browser but what the privacy notice says", async ({ page, context }) => {
+  // The privacy notice makes two claims a reader can check for themselves: no
+  // cookies, and nothing stored in the browser except the theme they chose
+  // and, if they asked not to be counted, that choice.
+  // Both are true by construction today, and both would stay green through a
+  // build if someone added an embed or a script that broke them.
+  //
+  // What this cannot see is Plausible: the snippet is emitted in production
+  // only, so it never runs here. That half of the notice rests on Plausible's
+  // own data policy, not on this test.
+  await page.goto("privacy/");
+  await expect(page.locator("main h1")).toHaveText("Privacy notice");
+  await expect(page.locator('.footer__links a[href$="/privacy/"]')).toHaveText("Privacy");
+
+  // Use what a reader would use: the search, then the theme toggle.
+  await page.locator("[data-search-open]").click();
+  await page.locator(".search__input").fill("armenian");
+  await expect(page.locator(".search__hit").first()).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.locator("[data-theme-toggle]").click();
+
+  const stored = () => page.evaluate(() => Object.keys(localStorage).sort());
+  expect(await stored()).toEqual(["theme"]);
+
+  // The opt-out button. The flag and its value are Plausible's, not ours: its
+  // script sends nothing when localStorage.plausible_ignore is "true". A
+  // button that wrote anything else would tell the reader they were not
+  // counted while they were.
+  const status = page.locator("[data-opt-out-status]");
+  const toggle = page.locator("[data-opt-out-toggle]");
+  await expect(status).toHaveText("Visits from this browser are being counted.");
+  await toggle.click();
+  await expect(status).toHaveText("Visits from this browser are not being counted.");
+  expect(await stored()).toEqual(["plausible_ignore", "theme"]);
+  expect(await page.evaluate(() => localStorage.getItem("plausible_ignore"))).toBe("true");
+
+  // It survives moving around the site, and the page says so on return.
+  await page.goto("./");
+  await page.goto("privacy/");
+  await expect(status).toHaveText("Visits from this browser are not being counted.");
+  await expect(toggle).toHaveText("Count my visits again");
+  await toggle.click();
+  await expect(status).toHaveText("Visits from this browser are being counted.");
+  expect(await stored()).toEqual(["theme"]);
+
+  expect(await context.cookies(), "the site set a cookie").toHaveLength(0);
+  expect(await page.evaluate(() => Object.keys(sessionStorage))).toHaveLength(0);
+});
+
 test("copy buttons attach to code blocks", async ({ page }) => {
   await page.goto("ocr/tutorial/");
   await expect(page.locator(".copy-btn").first()).toBeVisible();

@@ -51,3 +51,7 @@ unruly collections — is what Tetrak is built on.
 {{< /person >}}
 
 {{< /people >}}
+
+To reach both of us, write to [team@tetrak.dev](mailto:team@tetrak.dev). The
+[privacy notice]({{< relref "/privacy.md#email" >}}) says how email to that
+address is handled.
