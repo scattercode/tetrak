@@ -10,11 +10,13 @@ description: "What Tetrak does with information about you: no cookies on this si
      change when they do. The places it depends on:
        - layouts/_default/baseof.html and ../functions/ (Plausible, and the
          proxy that forwards the visitor's IP address to it)
-       - assets/js/app.js (the theme choice in localStorage; the search)
+       - assets/js/app.js (the theme choice in localStorage; the search; the
+         button that stops visits being counted, which is the
+         analytics-opt-out shortcode)
        - the email triage routine (brief 021), which is set up outside this
          repository
      tests/site.spec.ts checks the browser-side claims: no cookies, and
-     nothing in localStorage but the theme. -->
+     nothing in localStorage but the theme and the counting choice. -->
 
 Tetrak is run by two people,
 [Stephen Masters and Yvette Mankerian]({{< relref "/about.md" >}}). This page
@@ -33,10 +35,15 @@ company's servers.
 
 ### What your browser keeps
 
-One thing, and only if you ask for it. If you use the button at the top of
-the page to switch between the light and dark versions, your browser
-remembers the choice so that the next page looks the same. That single word,
-"light" or "dark", stays in your browser and is never sent to us.
+Two things, and each only if you ask for it.
+
+If you use the button at the top of the page to switch between the light and
+dark versions, your browser remembers the choice so that the next page looks
+the same. That single word, "light" or "dark", stays in your browser and is
+never sent to us.
+
+If you use the button further down this page to stop your visits being
+counted, your browser remembers that in the same way.
 
 The search box works inside your browser, on a list of this site's pages.
 What you type into it is not sent to us or to anyone else.
@@ -64,10 +71,13 @@ what we see is totals: we cannot tell who anyone is.
 The counting script reaches Plausible through this site's own address, and
 we pass your IP address on with it for the calculation above without keeping
 a copy. One consequence worth saying plainly: a tool that blocks requests to
-Plausible's own address will not block it here. If you would rather not be
-counted, open your browser's developer console on this site and run
-`localStorage.plausible_ignore=true`; that holds for this browser until you
-clear its data.
+Plausible's own address will not block it here. So this button does the job
+instead:
+
+{{< analytics-opt-out >}}
+
+The choice applies to this browser on this device, from the next page you
+open. It lasts until you change it back or clear the browser's data.
 
 Plausible is run by Plausible Insights OÜ in Estonia, which says it stores
 visitor data only in the European Union. Its own account is in its

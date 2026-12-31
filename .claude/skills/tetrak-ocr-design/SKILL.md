@@ -158,6 +158,7 @@ without it the build fails with "unexpected EOF when executing sass", because
 | `.figure`, `.figure--themed` | Figures; the themed variant ships light and dark renditions |
 | `.lightbox`, `.lightbox-overlay` | Corpus thumbnails and their overlay |
 | `.search`, `.search__hit` | The search modal |
+| `.opt-out` | The privacy notice's visit-count choice: a status line and a button beside a clay rule, hidden until the script fills it in |
 | `.people`, `.person` | The about page's bios: a clay rule above each, two columns, no box |
 | `.tag`, `.tag-list` | An article's taxonomy labels. A mono label with a clay `#`, never a coloured pill — see below |
 | `.article-row` | One article in a listing. A fixed date track on the left, title, lead, tags |
@@ -274,6 +275,7 @@ is what makes this easy to get wrong.
 | `{{< bands >}}` / `{{< bands setting="psm" >}}` / `{{< bands provenance="true" >}}` | The Tesseract auto-configuration bands, read from `site/data/tuning.toml` |
 | `{{< note kind="warning" title="…" >}}…{{< /note >}}` | An admonition. `kind` is `note`, `warning` or `caution`; `title` optional |
 | `{{< tabs >}}{{< tab "macOS" >}}…{{< /tab >}}{{< /tabs >}}` | Tabbed content. The tab label is a **positional** argument |
+| `{{< analytics-opt-out >}}` | The privacy notice's button that stops a reader's visits being counted. Sets Plausible's own `plausible_ignore` flag in localStorage; `content/privacy.md` describes it, so change the two together |
 | `{{< include "LICENSING.md" >}}` | Inlines a file from the repo — positional, repo-root relative |
 | `{{< people >}}{{< person name="…" role="…" linkedin="handle" >}}…{{< /person >}}{{< /people >}}` | The about page's bios. `linkedin` is the **profile handle**, not the URL |
 

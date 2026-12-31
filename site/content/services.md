@@ -69,7 +69,8 @@ built around your own material where you can share it.
 
 ## Get in touch {#contact}
 
-The quickest way to reach us is a message on LinkedIn, to either of us:
+Write to [team@tetrak.dev](mailto:team@tetrak.dev), which reaches both of
+us, or send a LinkedIn message to either of us:
 
 - [Stephen Masters](https://www.linkedin.com/in/stephenmasters/), for the
   tools, search sites and hosting.
@@ -79,3 +80,7 @@ The quickest way to reach us is a message on LinkedIn, to either of us:
 Tell us a little about your collection and what you would like to do with
 it. There is more about the two of us on the
 [about page]({{< relref "/about.md" >}}).
+
+An AI assistant sorts email to that address before one of us reads and
+answers it. The [privacy notice]({{< relref "/privacy.md#email" >}}) says
+what it does, and how to write to us without it.

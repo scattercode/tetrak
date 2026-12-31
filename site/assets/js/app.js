@@ -344,7 +344,56 @@ function initSubmenus() {
   });
 }
 
+// --- Opting out of the visit count ---------------------------------------------
+// The privacy notice's button. It keeps one flag in localStorage, the one
+// Plausible's script reads before it sends anything, and tells nobody: no
+// request is made. The words come from the shortcode's data attributes
+// (layouts/shortcodes/analytics-opt-out.html), which also keeps the box hidden
+// until this has filled it in.
+
+const IGNORE_KEY = "plausible_ignore";
+
+function initOptOut() {
+  document.querySelectorAll("[data-opt-out]").forEach(box => {
+    const status = box.querySelector("[data-opt-out-status]");
+    const button = box.querySelector("[data-opt-out-toggle]");
+    if (!status || !button) return;
+
+    const ignored = () => {
+      try {
+        return localStorage.getItem(IGNORE_KEY) === "true";
+      } catch {
+        return false;
+      }
+    };
+
+    const paint = failed => {
+      const off = ignored();
+      const text = box.dataset;
+      status.textContent = failed ? text.failed : off ? text.notCounted : text.counted;
+      button.textContent = off ? text.resume : text.stop;
+    };
+
+    button.addEventListener("click", () => {
+      let failed = false;
+      try {
+        if (ignored()) localStorage.removeItem(IGNORE_KEY);
+        else localStorage.setItem(IGNORE_KEY, "true");
+      } catch {
+        // Private mode, or storage switched off. Say so: the reader asked not
+        // to be counted and must not be left thinking it worked.
+        failed = true;
+      }
+      paint(failed);
+    });
+
+    paint(false);
+    box.hidden = false;
+  });
+}
+
 initTheme();
+initOptOut();
 initCopyButtons();
 initSearch();
 initLightbox();

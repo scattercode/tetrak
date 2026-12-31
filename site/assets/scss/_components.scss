@@ -63,6 +63,46 @@
   }
 }
 
+// --- The visit-count choice --------------------------------------------------
+// The privacy notice's opt-out: a line saying whether this browser is counted
+// and a button to change it. Marginalia like the admonition, with the clay
+// rule because it is the one thing on the page a reader can act on. The flex
+// layout is held off while the box is `hidden`, which a bare `display` would
+// override -- the shortcode keeps it hidden until the script has filled it in.
+.opt-out {
+  border-left: 3px solid var(--clay);
+  padding: 4px 0 4px 20px;
+  margin: 0 0 1.6rem;
+  max-width: var(--measure);
+
+  &:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+  }
+
+  &__status {
+    margin: 0;
+  }
+
+  &__button {
+    background: var(--paper-2);
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    padding: 6px 12px;
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--clay);
+      color: var(--clay-deep);
+    }
+  }
+}
+
 // --- Code blocks -------------------------------------------------------------
 // The prototype's signature: paper-2 ground with a clay rule down the left, no
 // box. Applies to fenced blocks; inline code stays unadorned.

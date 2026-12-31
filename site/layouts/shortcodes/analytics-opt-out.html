@@ -1,0 +1,27 @@
+{{- /*
+  The button on the privacy notice that stops a reader's visits being counted.
+
+  Usage:  {{< analytics-opt-out >}}
+
+  It sets `plausible_ignore` to "true" in the browser's localStorage, which is
+  the flag Plausible's own script reads before it sends anything. Our proxy
+  serves that script unchanged, so the flag works here as it does anywhere.
+  Nothing is sent to us or to Plausible to record the choice.
+
+  The box is hidden until initOptOut() in assets/js/app.js fills it in, so a
+  reader without JavaScript is not shown a button that cannot work. They are
+  told the truth instead: the counting script cannot run for them either.
+
+  The words live here, as data attributes, so the page's copy stays out of
+  the script. content/privacy.md and tests/site.spec.ts both depend on this.
+*/ -}}
+<div class="opt-out" data-opt-out hidden
+     data-counted="Visits from this browser are being counted."
+     data-not-counted="Visits from this browser are not being counted."
+     data-stop="Stop counting my visits"
+     data-resume="Count my visits again"
+     data-failed="This browser would not keep the choice, so your visits are still being counted.">
+  <p class="opt-out__status" role="status" data-opt-out-status></p>
+  <button class="opt-out__button" type="button" data-opt-out-toggle></button>
+</div>
+<noscript><p>Scripts are switched off in this browser, so the counting script cannot run and your visits are not counted.</p></noscript>
