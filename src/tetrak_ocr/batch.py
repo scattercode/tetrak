@@ -553,6 +553,9 @@ def _process_file(
             seconds=_elapsed(),
             error=type(exc).__name__,
             reason=str(exc),
+            # The page was read before the writer failed, so the row and
+            # the event both still say which model read it.
+            model_version=reading["model_version"],
             **file_info,
         )
         _record("error", location=_relative(image_path), note=f"{type(exc).__name__}: {exc}")

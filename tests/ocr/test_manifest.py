@@ -373,6 +373,27 @@ class TestModelVersion:
         (finish,) = _events(log, "file_finish")
         assert (finish["outcome"], finish["model_version"]) == ("triaged", MODEL)
 
+    def test_a_file_read_but_not_written_names_it_in_both(
+        self, working_dirs, manifest_path, reads, monkeypatch, tmp_path
+    ):
+        """The page was read before the writer failed, so the row and the
+        event agree on which model read it."""
+        (working_dirs["scans"] / "page.png").touch()
+        reads(Transcript("Կիկոսի մահը", model_version=MODEL))
+
+        def fails(name, source, text, directory, **options):
+            raise OSError("disk full")
+
+        monkeypatch.setattr(outputs, "write", fails)
+        log = tmp_path / "telemetry.jsonl"
+
+        assert run_batch(["--backend", "easyocr-hy", "--manifest", "--telemetry", str(log)]) == 1
+
+        (row,) = _rows(manifest_path)
+        (finish,) = _events(log, "file_finish")
+        assert (row["status"], finish["outcome"], finish["stage"]) == ("error", "error", "output")
+        assert finish["model_version"] == row["model_version"] == MODEL
+
 
 class TestTheFile:
     def test_it_is_appended_to_across_runs(self, working_dirs, manifest_path, reads):
