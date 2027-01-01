@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.31.0] - 2027-01-01
+
+### Added
+
+- Add a privacy notice (#143)
+
+### Changed
+
+- Bump transformers, docutils and filelock for security advisories (#129)
+- Bump the python group across 1 directory with 7 updates (#130)
+- Bump minimatch and rimraf in /site (#132)
+- Bump postcss-selector-parser from 7.1.6 to 7.2.1 in /site (#133)
+- Bump es-toolkit from 1.51.0 to 1.54.0 in /site (#135)
+- Bump the python group with 2 updates (#136)
+- Stop offering numpy 2.4 while PaddleX caps it (#137)
+- Bump python-dotenv from 1.2.4 to 1.2.5 in the python group (#138)
+- Bump tar from 8.1.10 to 8.2.3 in /site (#140)
+- Bump js-yaml from 4.3.2 to 4.3.3 in /site (#141)
+- Bump glob from 15.0.10 to 15.0.20 in /site (#142)
+- Bump minimatch from 11.0.18 to 11.0.31 in /site (#139)
+- Record the Armenian weights version; new manifest header (#144)
+
 ## [5.30.1] - 2026-12-22
 
 ### Added
