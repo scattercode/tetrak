@@ -133,6 +133,21 @@ joining it. `auto-local` returns the winning backend's transcript whole, spans
 included. The output writers receive them as the `spans` and `page_spans`
 options; the text and PDF formats ignore them.
 
+A `Transcript` from `easyocr-hy` also says which weights read the page, as
+the model version and the Hugging Face commit they were downloaded from.
+`model_version_of` takes it off, and returns `None` for every other backend:
+
+```python
+from tetrak_ocr.layout import model_version_of
+
+text = get_backend("easyocr-hy")(Path("page.png"))
+model_version_of(text)  # "v8@03f3f1d3…", the commit in full
+```
+
+It is lost to a string operation as the spans are, and no output format
+writes it into a transcript. `batch` records it in the CSV manifest and the
+run log.
+
 ## Fan-out and the quality gate
 
 `auto-local` runs every eligible local engine on a file, scores each

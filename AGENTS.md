@@ -142,6 +142,14 @@ for a plain string, and `batch` and `cli` hand it to every output writer as
 the `spans` and `page_spans` options. Take the spans off before any string
 operation: `.strip()` and `join` return a plain `str` and lose them.
 
+**A model version travels the same way.** `easyocr-hy` sets
+`Transcript.model_version` to the weights it read with, and
+`layout.model_version_of(text)` takes it off, `None` for every other
+backend. `batch` records it in the CSV manifest's `model_version` column and
+the run log's `file_finish` event: beside the transcript and never in it,
+because a sidecar is indexed as text. A backend whose model is versioned
+apart from its package reports it this way, not through a new return value.
+
 **Missing extras raise `MissingBackendError`, not `ImportError`.** Each backend
 module sets `_IMPORT_OK` rather than exiting at import time, so the registry can
 report which extra to install. Keep that pattern when adding a backend —

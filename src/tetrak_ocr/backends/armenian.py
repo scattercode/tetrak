@@ -54,6 +54,12 @@ Face model repository, pinned to one immutable revision per release and
 checksum-verified; EasyOCR's own detector weights (~80 MB) download
 alongside them. Both are cached and reused.
 
+**Which weights read the page.** The transcript carries the weights'
+version and that revision as its `model_version` (see `model_version`
+below), and `batch` records it in the CSV manifest and the run log, so a
+reading can be traced to the model that made it. Beside the transcript,
+not in it: a sidecar is indexed as text.
+
 Usage (standalone):
     tetrak-ocr ocr workspace/scans/page.jpg --backend easyocr-hy
 
@@ -62,6 +68,7 @@ PDF support is not included; convert PDFs to images first.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from ..imaging import detector_input, reject_multi_page
@@ -109,6 +116,34 @@ def _get_reader():
     return _reader
 
 
+# The revision in a Hugging Face `resolve` URL, when it is a commit and not a
+# tag or a branch: forty hex digits. Only a commit is worth recording -- a
+# tag can be moved, which is why the library pins one.
+_HUB_COMMIT = re.compile(r"/resolve/([0-9a-f]{40})/")
+
+
+def model_version() -> str | None:
+    """The weights the installed library reads with, as ``<version>@<commit>``.
+
+    ``v8@03f3f1d3...``: the model version as tagged on the Hugging Face Hub,
+    then the immutable commit the weights are downloaded from. The version
+    is what a person recognises; the commit is what cannot move. Both come
+    from the library (`tetrak_hy.WEIGHTS_VERSION` and `WEIGHTS_URL`), which
+    verifies the download against a checksum pinned with them, so this names
+    the file that was loaded and not merely the one that was asked for.
+
+    The version alone where the URL pins no commit, and None where the
+    library names no version or is not installed -- never a guess.
+    """
+    if not _IMPORT_OK:
+        return None
+    version = getattr(tetrak_hy, "WEIGHTS_VERSION", None)
+    if not version:
+        return None
+    commit = _HUB_COMMIT.search(getattr(tetrak_hy, "WEIGHTS_URL", None) or "")
+    return f"{version}@{commit.group(1)}" if commit else str(version)
+
+
 def _spans(results) -> list[TextSpan]:
     """Turn EasyOCR's detailed output into positioned, folded spans.
 
@@ -151,7 +186,8 @@ def ocr_image(path: Path) -> str:
     Returns:
         The page's text, one recognised line per line of output, as a
         :class:`~tetrak_ocr.layout.Transcript` carrying one folded span per
-        detected region in the detector's order.
+        detected region in the detector's order, and the version of the
+        weights that read it (:func:`model_version`).
 
     Raises:
         ValueError: If the file extension is not supported.
@@ -179,7 +215,7 @@ def ocr_image(path: Path) -> str:
     reader = _get_reader()
     results = reader.readtext(image_input, detail=1, paragraph=False, decoder=_decoder)
     spans = _spans(results)
-    return Transcript(to_text(spans), spans)
+    return Transcript(to_text(spans), spans, model_version=model_version())
 
 
 if __name__ == "__main__":

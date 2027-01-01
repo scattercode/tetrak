@@ -9,6 +9,7 @@ from tetrak_ocr.layout import (
     dehyphenate,
     find_gutter,
     group_lines,
+    model_version_of,
     polygon_extent,
     reading_order,
     spans_of,
@@ -429,6 +430,23 @@ class TestTranscript:
 
         assert spans_of(transcript.strip()) is None
         assert spans_of("\n\n".join([transcript, transcript])) is None
+
+    def test_it_carries_the_version_of_the_model_that_read_it(self) -> None:
+        transcript = Transcript("հայ", [span("հայ", 10, 50)], model_version="v8@0123abc")
+
+        assert transcript == "հայ"
+        assert model_version_of(transcript) == "v8@0123abc"
+
+    def test_most_engines_have_no_model_version(self) -> None:
+        """None for a Transcript that names none and for a plain string alike,
+        so a caller asks one question of every backend's answer."""
+        assert model_version_of(Transcript("hello", [span("hello", 10, 50)])) is None
+        assert model_version_of("hello") is None
+
+    def test_string_operations_lose_the_model_version_too(self) -> None:
+        transcript = Transcript("  հայ  ", model_version="v8@0123abc")
+
+        assert model_version_of(transcript.strip()) is None
 
     def test_spans_are_copied_out(self) -> None:
         """One writer sorting its list must not reorder the next writer's."""

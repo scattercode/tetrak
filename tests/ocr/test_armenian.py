@@ -234,3 +234,64 @@ class TestPositionedOutput:
         spans = spans_of(transcript)
         assert [s.text for s in spans] == ["հայ", "ա"], "folded, like the text"
         assert spans[0].bbox == (100.0, 200.0, 260.0, 210.0)
+
+
+COMMIT = "03f3f1d30b14b80bf3a04a72699be056b0113fd3"
+
+
+class TestModelVersion:
+    """Which weights read the page, so a reading can be traced to its model.
+
+    The library pins a model version and an immutable Hub commit per
+    release; the backend reports the two together and invents neither.
+    """
+
+    @pytest.fixture
+    def library(self, stub_tetrak_hy, monkeypatch: pytest.MonkeyPatch):
+        monkeypatch.setattr(armenian, "_IMPORT_OK", True)
+        stub_tetrak_hy.WEIGHTS_VERSION = "v8"
+        stub_tetrak_hy.WEIGHTS_URL = (
+            f"https://huggingface.co/tetrak/easyocr-armenian/resolve/{COMMIT}/tetrak_hy.pth"
+        )
+        return stub_tetrak_hy
+
+    def test_it_is_the_version_and_the_hub_commit(self, library) -> None:
+        assert armenian.model_version() == f"v8@{COMMIT}"
+
+    def test_a_url_pinned_to_a_tag_gives_the_version_alone(self, library) -> None:
+        """A tag can be moved, so it is not recorded as though it were a commit."""
+        library.WEIGHTS_URL = (
+            "https://huggingface.co/tetrak/easyocr-armenian/resolve/v8/tetrak_hy.pth"
+        )
+
+        assert armenian.model_version() == "v8"
+
+    def test_unreleased_weights_give_the_version_alone(self, library) -> None:
+        library.WEIGHTS_URL = None
+
+        assert armenian.model_version() == "v8"
+
+    def test_a_library_that_names_no_version_gives_none(self, library) -> None:
+        del library.WEIGHTS_VERSION
+
+        assert armenian.model_version() is None
+
+    def test_no_library_gives_none(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(armenian, "_IMPORT_OK", False)
+
+        assert armenian.model_version() is None
+
+    def test_the_transcript_carries_it(
+        self, library, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        from tetrak_ocr.layout import model_version_of
+
+        class Reader:
+            def readtext(self, image, **kwargs):
+                return [region("հայ", 100, 200, 260, 210)]
+
+        monkeypatch.setattr(armenian, "_reader", Reader())
+        page = tmp_path / "page.png"
+        Image.new("RGB", (20, 20), "white").save(page)
+
+        assert model_version_of(armenian.ocr_image(page)) == f"v8@{COMMIT}"
