@@ -8,12 +8,15 @@ engine reads the page.
 from __future__ import annotations
 
 import csv
+import json
 from pathlib import Path
 
 import pytest
 
-from tetrak_ocr import auto_local, batch, cli, qa_score
+from tetrak_ocr import auto_local, batch, cli, outputs, qa_score, telemetry
+from tetrak_ocr.backends import armenian
 from tetrak_ocr.batch import main as run_batch
+from tetrak_ocr.layout import Transcript
 from tetrak_ocr.manifest import COLUMNS, Manifest, ManifestError
 from tetrak_ocr.qa_score import LowQualityError
 
@@ -203,6 +206,193 @@ class TestAutoLocal:
         assert (row["status"], row["engine"], row["quality"]) == ("triage", "vision", "0.0724")
         assert row["quality_gate"] == "failed"
         assert row["transcript"] == ""
+
+
+MODEL = "v8@03f3f1d30b14b80bf3a04a72699be056b0113fd3"
+
+
+def _events(log: Path, event: str) -> list[dict]:
+    lines = log.read_text(encoding="utf-8").splitlines()
+    return [record for record in map(json.loads, lines) if record["event"] == event]
+
+
+class TestModelVersion:
+    """Which model read the page, for the one engine whose weights are
+    versioned apart from Tetrak. Recorded beside the transcript, in the row
+    and in the run log, and never written into it."""
+
+    @pytest.fixture(autouse=True)
+    def armenian_installed(self, monkeypatch):
+        """Let `--backend easyocr-hy` past the registry on a machine without
+        the extra; every read is stubbed, so nothing of the library is used."""
+        monkeypatch.setattr(armenian, "_IMPORT_OK", True)
+
+    def test_an_easyocr_hy_row_names_its_weights(self, working_dirs, manifest_path, reads):
+        (working_dirs["scans"] / "page.png").touch()
+        reads(Transcript("Կիկոսի մահը", model_version=MODEL))
+
+        run_batch(["--backend", "easyocr-hy", "--manifest", "--no-telemetry"])
+
+        (row,) = _rows(manifest_path)
+        assert (row["engine"], row["model_version"]) == ("easyocr-hy", MODEL)
+        assert row["transcript"] == "Կիկոսի մահը"
+
+    def test_an_engine_without_one_leaves_it_empty(self, working_dirs, manifest_path, reads):
+        (working_dirs["scans"] / "page.png").touch()
+        reads("A clean transcript")
+
+        run_batch(["--manifest", "--no-telemetry"])
+
+        (row,) = _rows(manifest_path)
+        assert (row["engine"], row["model_version"]) == ("tesseract", "")
+
+    def test_it_is_not_written_into_the_sidecar(self, working_dirs, manifest_path, reads):
+        """A sidecar is indexed as text, so the version stays out of it."""
+        (working_dirs["scans"] / "page.png").touch()
+        reads(Transcript("Կիկոսի մահը", model_version=MODEL))
+
+        run_batch(["--backend", "easyocr-hy", "--manifest", "--no-telemetry", "--format", "text"])
+
+        sidecar = (working_dirs["processed"] / "page.txt").read_text(encoding="utf-8")
+        assert "v8" not in sidecar
+
+    def test_a_file_the_gate_rejects_still_names_it(
+        self, working_dirs, manifest_path, reads, monkeypatch
+    ):
+        (working_dirs["scans"] / "faint.png").touch()
+        reads(Transcript("unreadable smudge", model_version=MODEL))
+        _gate(monkeypatch, 0.01)
+
+        run_batch(["--backend", "easyocr-hy", "--manifest", "--no-telemetry", "--quality-gate"])
+
+        (row,) = _rows(manifest_path)
+        assert (row["status"], row["model_version"]) == ("triage", MODEL)
+
+    def test_auto_local_passes_the_winners_through(self, working_dirs, manifest_path, monkeypatch):
+        (working_dirs["scans"] / "page.png").touch()
+
+        def ocr(path):
+            auto_local.last_choice = {
+                "engine": "easyocr-hy",
+                "quality": None,
+                "quality_gate": "skipped",
+            }
+            return Transcript("Կիկոսի մահը", model_version=MODEL)
+
+        monkeypatch.setattr(batch, "build_ocr_fn", lambda *a, **k: ocr)
+
+        run_batch(["--backend", "auto-local", "--manifest", "--no-telemetry"])
+
+        (row,) = _rows(manifest_path)
+        assert (row["backend"], row["engine"]) == ("auto-local", "easyocr-hy")
+        assert row["model_version"] == MODEL
+
+    def test_auto_local_names_it_for_a_winner_it_rejected(
+        self, working_dirs, manifest_path, monkeypatch
+    ):
+        """The rejected transcripts are in the error, each as its engine returned it."""
+        (working_dirs["scans"] / "ruined.jpg").touch()
+
+        def ocr(path):
+            auto_local.last_choice = {"engine": "easyocr-hy", "quality": 0.0724}
+            raise LowQualityError(
+                "Best transcript (easyocr-hy, score=0.0724) is below threshold 0.1000",
+                scores={"easyocr-hy": 0.0724, "vision": 0.0},
+                transcripts={
+                    "easyocr-hy": Transcript("ISIDE FACTS", model_version=MODEL),
+                    "vision": "",
+                },
+            )
+
+        monkeypatch.setattr(batch, "build_ocr_fn", lambda *a, **k: ocr)
+
+        run_batch(["--backend", "auto-local", "--manifest", "--no-telemetry"])
+
+        (row,) = _rows(manifest_path)
+        assert (row["status"], row["engine"]) == ("triage", "easyocr-hy")
+        assert row["model_version"] == MODEL
+
+    def test_a_document_read_page_by_page_names_it_once(
+        self, working_dirs, manifest_path, reads, monkeypatch
+    ):
+        """Joining the pages makes a plain string, so the version has to be
+        taken off them first, as the spans are."""
+        (working_dirs["scans"] / "book.tif").touch()
+        reads()
+        monkeypatch.setattr(
+            telemetry, "describe_file", lambda path: {"file": path.name, "pages": 2}
+        )
+        monkeypatch.setattr(
+            batch,
+            "transcribe_per_page",
+            lambda path, ocr: [Transcript("մեկ", model_version=MODEL), Transcript("երկու")],
+        )
+        monkeypatch.setattr(
+            outputs, "write", lambda name, source, text, directory, **options: directory / "x.pdf"
+        )
+
+        run_batch(["--backend", "easyocr-hy", "--manifest", "--no-telemetry", "--format", "pdf"])
+
+        (row,) = _rows(manifest_path)
+        assert (row["status"], row["model_version"]) == ("processed", MODEL)
+        assert row["transcript"] == "մեկ\n\nերկու"
+
+    def test_the_run_log_carries_the_same_value(self, working_dirs, manifest_path, reads, tmp_path):
+        (working_dirs["scans"] / "page.png").touch()
+        reads(Transcript("Կիկոսի մահը", model_version=MODEL))
+        log = tmp_path / "telemetry.jsonl"
+
+        run_batch(["--backend", "easyocr-hy", "--manifest", "--telemetry", str(log)])
+
+        (row,) = _rows(manifest_path)
+        (finish,) = _events(log, "file_finish")
+        assert finish["model_version"] == row["model_version"] == MODEL
+
+    def test_the_run_log_says_nothing_for_an_engine_without_one(
+        self, working_dirs, reads, tmp_path
+    ):
+        (working_dirs["scans"] / "page.png").touch()
+        reads("A clean transcript")
+        log = tmp_path / "telemetry.jsonl"
+
+        run_batch(["--telemetry", str(log)])
+
+        (finish,) = _events(log, "file_finish")
+        assert "model_version" not in finish
+
+    def test_the_run_log_names_it_for_a_triaged_file(
+        self, working_dirs, reads, monkeypatch, tmp_path
+    ):
+        (working_dirs["scans"] / "faint.png").touch()
+        reads(Transcript("unreadable smudge", model_version=MODEL))
+        _gate(monkeypatch, 0.01)
+        log = tmp_path / "telemetry.jsonl"
+
+        run_batch(["--backend", "easyocr-hy", "--quality-gate", "--telemetry", str(log)])
+
+        (finish,) = _events(log, "file_finish")
+        assert (finish["outcome"], finish["model_version"]) == ("triaged", MODEL)
+
+    def test_a_file_read_but_not_written_names_it_in_both(
+        self, working_dirs, manifest_path, reads, monkeypatch, tmp_path
+    ):
+        """The page was read before the writer failed, so the row and the
+        event agree on which model read it."""
+        (working_dirs["scans"] / "page.png").touch()
+        reads(Transcript("Կիկոսի մահը", model_version=MODEL))
+
+        def fails(name, source, text, directory, **options):
+            raise OSError("disk full")
+
+        monkeypatch.setattr(outputs, "write", fails)
+        log = tmp_path / "telemetry.jsonl"
+
+        assert run_batch(["--backend", "easyocr-hy", "--manifest", "--telemetry", str(log)]) == 1
+
+        (row,) = _rows(manifest_path)
+        (finish,) = _events(log, "file_finish")
+        assert (row["status"], finish["outcome"], finish["stage"]) == ("error", "error", "output")
+        assert finish["model_version"] == row["model_version"] == MODEL
 
 
 class TestTheFile:

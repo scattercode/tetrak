@@ -32,7 +32,7 @@ if TYPE_CHECKING:  # pragma: no cover
 from . import orientation, outputs, telemetry, triage
 from .errors import InputRefusedError, MissingFeatureError
 from .imaging import page_documents
-from .layout import TextSpan, spans_of
+from .layout import TextSpan, model_version_of, spans_of
 from .manifest import DEFAULT_NAME as MANIFEST_NAME
 from .manifest import Manifest, ManifestError
 from .registry import BACKENDS, get_backend
@@ -382,6 +382,7 @@ def _process_file(
     auto_local = backend == "auto-local"
     reading: dict = {
         "engine": backend or "",
+        "model_version": None,
         "quality": None,
         "quality_gate": "" if auto_local else "off",
     }
@@ -409,6 +410,7 @@ def _process_file(
             outcome="triaged",
             seconds=_elapsed(),
             reason=str(exc),
+            model_version=reading["model_version"],
             **file_info,
         )
 
@@ -450,13 +452,23 @@ def _process_file(
             print(f"    {pages} pages, transcribing individually for the PDF")
             page_transcripts = transcribe_per_page(read_path, ocr_fn)
             page_spans = [spans_of(t) for t in page_transcripts]
+            # The model version comes off with the spans, and for the same
+            # reason. One process loads one set of weights, so the first page
+            # that names a version speaks for the document.
+            reading["model_version"] = next(
+                filter(None, (model_version_of(t) for t in page_transcripts)), None
+            )
             text = "\n\n".join(t.strip() for t in page_transcripts if t.strip())
         else:
             text = ocr_fn(read_path)
             spans = spans_of(text)
+            reading["model_version"] = model_version_of(text)
     except LowQualityError as exc:
         if auto_local:
             reading.update(_auto_local_choice())
+            # The transcript auto-local rejected is in the error, still
+            # carrying the version of the model that read it.
+            reading["model_version"] = model_version_of(exc.transcripts.get(reading["engine"], ""))
         _triage(exc)
         return
     except InputRefusedError as exc:
@@ -541,6 +553,9 @@ def _process_file(
             seconds=_elapsed(),
             error=type(exc).__name__,
             reason=str(exc),
+            # The page was read before the writer failed, so the row and
+            # the event both still say which model read it.
+            model_version=reading["model_version"],
             **file_info,
         )
         _record("error", location=_relative(image_path), note=f"{type(exc).__name__}: {exc}")
@@ -569,6 +584,7 @@ def _process_file(
         chars=len(text),
         words=len(text.split()),
         outputs=[p.name for p in written],
+        model_version=reading["model_version"],
         **file_info,
     )
 

@@ -510,6 +510,23 @@ class TestSpansPassThrough:
         assert result == "the good transcript"
         assert spans_of(result) == spans
 
+    def test_the_winners_model_version_comes_through(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """What `easyocr-hy` says about its weights, should it join the pool
+        and win: carried by the same string, so by the same route."""
+        from tetrak_ocr.layout import Transcript, model_version_of
+
+        monkeypatch.setattr(
+            auto_local,
+            "_easyocr_ocr",
+            lambda p: Transcript("the good transcript", model_version="v8@0123abc"),
+        )
+        monkeypatch.setattr(auto_local, "_tesseract_ocr", lambda p, **kw: "the bad transcript")
+        monkeypatch.setattr(
+            auto_local, "combined_score", lambda text: 0.9 if "good" in text else 0.2
+        )
+
+        assert model_version_of(auto_local.ocr_image(Path("scan.jpg"))) == "v8@0123abc"
+
 
 class TestTheGateOnlyJudgesWhatItCanRead:
     """The gate's score is English-only, so it must not judge another script.

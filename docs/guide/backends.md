@@ -163,7 +163,10 @@ tetrak-ocr ocr page.png --backend easyocr-hy
 ```
 
 The recogniser's weights download on first use, pinned to one immutable
-revision per release and checksum-verified. No PDFs: convert pages to images
+revision per release and checksum-verified. `batch` records which weights
+read each page, the version and that revision, in the
+[CSV manifest](command-line.md#the-csv-manifest-beta)'s `model_version`
+column and in the run log. No PDFs: convert pages to images
 first. The [Armenian tutorial](../tutorials/armenian.md) walks through a
 whole book.
 

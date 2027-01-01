@@ -160,7 +160,10 @@ without this a forty-minute file is indistinguishable from a hung one. The
 log carries `run_start`, `file_start`, one `backend_finish` per engine in the
 fan-out, `page_finish` when a document is transcribed page by page,
 `file_finish` and `run_finish`, each with the file's path, size, type and
-page count, and each backend's elapsed seconds.
+page count, and each backend's elapsed seconds. A `file_finish` for a file
+`easyocr-hy` read also carries `model_version`, the Armenian weights that
+read it, with the same value as the [manifest's column](#the-csv-manifest-beta)
+of that name.
 
 ```json
 {"event": "backend_finish", "file": "camera-1919.pdf", "backend": "marker",
@@ -205,9 +208,9 @@ tetrak-ocr batch --backend auto-local --pdf --manifest
 Two of its rows, with the transcript shortened:
 
 ```text
-file,status,backend,engine,quality,quality_gate,transcript,outputs,location,note,run,finished_at,tetrak_version
-graumans-chinese-theatre.jpg,processed,auto-local,vision,0.2356,passed,"THE CHINESE THEATRE. HOLLYWOOD. …",processed/graumans-chinese-theatre.md;processed/graumans-chinese-theatre.pdf,processed/graumans-chinese-theatre.jpg,,20261016T135228Z-5c09,2026-10-16T13:52:37+00:00,5.14.1
-inside-facts-1930-cover-ruined.jpg,triage,auto-local,vision,0.0724,failed,,triage/inside-facts-1930-cover-ruined.md,triage/inside-facts-1930-cover-ruined.jpg,"Best transcript (vision, score=0.0724) is below threshold 0.1000",20261016T135228Z-5c09,2026-10-16T13:52:48+00:00,5.14.1
+file,status,backend,engine,model_version,quality,quality_gate,transcript,outputs,location,note,run,finished_at,tetrak_version
+graumans-chinese-theatre.jpg,processed,auto-local,vision,,0.2356,passed,"THE CHINESE THEATRE. HOLLYWOOD. …",processed/graumans-chinese-theatre.md;processed/graumans-chinese-theatre.pdf,processed/graumans-chinese-theatre.jpg,,20261016T135228Z-5c09,2026-10-16T13:52:37+00:00,5.14.1
+inside-facts-1930-cover-ruined.jpg,triage,auto-local,vision,,0.0724,failed,,triage/inside-facts-1930-cover-ruined.md,triage/inside-facts-1930-cover-ruined.jpg,"Best transcript (vision, score=0.0724) is below threshold 0.1000",20261016T135228Z-5c09,2026-10-16T13:52:48+00:00,5.14.1
 ```
 
 | Column | What it holds |
@@ -216,6 +219,7 @@ inside-facts-1930-cover-ruined.jpg,triage,auto-local,vision,0.0724,failed,,triag
 | `status` | `processed`, `triage` or `error` |
 | `backend` | The backend the run asked for |
 | `engine` | The engine whose transcript was kept or rejected: under `auto-local`, the one that won |
+| `model_version` | The model that engine read with, where it is versioned apart from Tetrak. For `easyocr-hy`, the Armenian weights' version and the Hugging Face commit they came from, as `v8@03f3f1d3…`, the commit in full. Empty for every other engine |
 | `quality` | The transcript's quality score, when it was scored |
 | `quality_gate` | `passed`, `failed`, `skipped` (not in the Latin script, so not scoreable) or `off` |
 | `transcript` | The full transcript. Empty for a file in triage, so importing the manifest never imports a rejected reading |
@@ -230,10 +234,18 @@ It is appended to across runs, as `workspace/processed/` grows, and every
 file gets a row whatever became of it, so the manifest is also the list of
 what still needs a person. `--manifest PATH` writes it elsewhere.
 
+The model version is recorded here and in the run log, beside the transcript
+and never in it: a sidecar is indexed as text by whatever catalogue receives
+it, so anything written into one becomes something a search can match.
+
 **It is a beta.** The columns may change before it is declared stable, so
 read them by the header, not by position. A manifest whose header differs
 from this version's is refused before any scan is touched; move it aside, or
 name a new file. Comments on what the columns should be are welcome.
+
+The header last changed when `model_version` was added. A manifest written by
+an earlier release has to be moved aside, or another named with
+`--manifest PATH`, before the next run.
 
 The file is UTF-8 without a byte-order mark, which is what import tools
 expect. Excel guesses the encoding of a CSV opened by double-clicking it and

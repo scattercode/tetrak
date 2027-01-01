@@ -192,8 +192,10 @@ retraining:
 
 Needs `pip install "tetrak[armenian]"`. The recogniser's weights (~15 MB)
 download on first use, pinned to one immutable revision per release and
-checksum-verified; EasyOCR's detector weights come with them. No PDFs —
-convert pages to images first.
+checksum-verified; EasyOCR's detector weights come with them. A batch
+records which weights read each page, the model version and that revision,
+in its CSV manifest and run log, so a reading can be traced to the model
+that made it. No PDFs — convert pages to images first.
 
 ## PaddleOCR-VL
 

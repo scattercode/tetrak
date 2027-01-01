@@ -38,6 +38,7 @@ COLUMNS = (
     "status",
     "backend",
     "engine",
+    "model_version",
     "quality",
     "quality_gate",
     "transcript",
@@ -55,6 +56,11 @@ COLUMNS = (
 - ``backend``: the backend the run asked for.
 - ``engine``: the engine whose transcript was kept or rejected. The same as
   ``backend``, except under ``auto-local``, where it is the one that won.
+- ``model_version``: the version of the model that engine read with, when
+  its model is versioned apart from Tetrak: for ``easyocr-hy``, the
+  Armenian weights as ``<version>@<Hugging Face commit>``. Empty for an
+  engine with no such version to give, which today is every other one, and
+  for a file no engine read.
 - ``quality``: the transcript's quality score, from 0 to 1, when it was
   scored; empty when it was not.
 - ``quality_gate``: ``passed``, ``failed``, ``skipped`` (a transcript not in

@@ -112,17 +112,28 @@ class Transcript(str):
     and the spans do not pair one-to-one -- the text is the transcript, the
     spans are the geometry.
 
+    ``model_version`` says which model read the page, for an engine whose
+    model is versioned apart from the package that runs it: ``easyocr-hy``
+    gives its weights version and the Hub commit they were fetched from.
+    None for every other engine. It travels the same way and for the same
+    reason, and :func:`model_version_of` takes it off.
+
     **Any string operation returns a plain ``str``.** ``transcript.strip()``
-    has no spans, and neither does ``"\\n".join(pages)``. Take them off with
-    :func:`spans_of` before transforming the text, which is what the callers
-    in ``batch`` and ``cli`` do.
+    has no spans and no model version, and neither does
+    ``"\\n".join(pages)``. Take them off with :func:`spans_of` and
+    :func:`model_version_of` before transforming the text, which is what the
+    callers in ``batch`` and ``cli`` do.
     """
 
     spans: list[TextSpan]
+    model_version: str | None
 
-    def __new__(cls, text: str, spans: Iterable[TextSpan] = ()) -> Transcript:
+    def __new__(
+        cls, text: str, spans: Iterable[TextSpan] = (), model_version: str | None = None
+    ) -> Transcript:
         self = super().__new__(cls, text)
         self.spans = list(spans)
+        self.model_version = model_version
         return self
 
 
@@ -138,6 +149,17 @@ def spans_of(text: str) -> list[TextSpan] | None:
     disturb the next writer's.
     """
     return list(text.spans) if isinstance(text, Transcript) else None
+
+
+def model_version_of(text: str) -> str | None:
+    """The version of the model that read *text*, or None when it has none to give.
+
+    None covers a plain string and an engine with no model versioned apart
+    from its package, which today is every engine but ``easyocr-hy``. The
+    batch manifest and the run log record it beside the transcript, never
+    in it: whatever is written into a sidecar is indexed as text.
+    """
+    return text.model_version if isinstance(text, Transcript) else None
 
 
 def polygon_extent(points: Iterable[Sequence[float]]) -> tuple[float, float, float, float]:
